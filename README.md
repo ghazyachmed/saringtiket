@@ -17,6 +17,16 @@ npm run tokens     # tokens/design-tokens.json -> src/styles/tokens.css
 npm run tokens:check  # cari nilai hardcoded di src/
 ```
 
+## Demo live
+
+https://saringtiket.19623060.workers.dev (Cloudflare Workers Static Assets, paket gratis). Data sintetis; semua analisis berjalan di peramban.
+
+Deploy ulang (butuh `npx wrangler login` sekali):
+
+```bash
+npm run deploy
+```
+
 ## Alur petugas
 
 1. **Kotak masuk** – ID sintetis, ringkasan, waktu contoh, status pekerjaan (*Belum ditinjau* / *Selesai*) terpisah dari saran atau tujuan. Pencarian (ID, ringkasan, isi) dan filter status serta saran/tujuan. Kueri, filter, dan posisi daftar dipertahankan saat kembali dari detail.

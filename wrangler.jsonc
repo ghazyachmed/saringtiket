@@ -1,0 +1,9 @@
+{
+  // Situs statis di Cloudflare Workers (paket gratis). Build dulu: npm run build
+  "name": "saringtiket",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

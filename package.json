@@ -11,7 +11,8 @@
     "test": "vitest run",
     "contrast": "node scripts/contrast.mjs",
     "tokens": "node scripts/vendor/generate-tokens.cjs --config tokens/design-tokens.json -o src/styles/tokens.css",
-    "tokens:check": "node scripts/vendor/validate-tokens.cjs --dir src"
+    "tokens:check": "node scripts/vendor/validate-tokens.cjs --dir src",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.0",
