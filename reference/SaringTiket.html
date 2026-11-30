@@ -1,0 +1,33 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SaringTiket</title><style>*{box-sizing:border-box}body{background:#eff4f3;color:#143431;font:17px/1.5 system-ui;margin:0}main{max-width:780px;margin:auto;padding:24px}h1{font-size:42px;margin:0}section{background:white;border-radius:14px;padding:24px;margin:18px 0}label,output,small{display:block}label{font-weight:bold;margin:12px 0 4px}textarea,select,button{font:inherit;padding:10px;border:1px solid #74958e;border-radius:7px;max-width:100%}textarea{width:100%;min-height:88px}button{background:#085c53;color:white;margin:8px 0}button:disabled{background:#686e6c}output{font-weight:bold}</style><main><h1>SaringTiket</h1><p>Meja aduan ISP · Demo lokal dengan data sintetis</p><section><label for="sample">Contoh aduan</label><select id="sample"></select><label for="note">Ringkasan pelanggan</label><textarea id="note" maxlength="1200"></textarea><button id="analyze">Sarankan antrean</button><output id="result" aria-live="polite"></output><small id="why"></small></section><section><h2>Keputusan petugas</h2><label for="decision">Antrean tujuan</label><select id="decision"></select> <button id="save" disabled>Konfirmasi</button><ol id="history"></ol></section><small>Model lokal menggunakan TF-IDF. Jev belum terhubung. Riwayat hilang saat halaman dimuat ulang.</small></main><script>
+const examples={
+'Pemeriksaan dugaan penipuan':['penagih palsu mengaku petugas internet meminta transfer','orang mengaku teknisi meminta kode otp saya','pesan palsu meminta transfer biaya pemasangan','penipu mengatasnamakan provider meminta pembayaran pribadi','tagihan palsu dari orang yang menyamar petugas','orang asing meminta otp dengan dalih verifikasi'],
+'Bantuan jaringan':['wifi putus lampu modem merah','internet lambat sejak pagi modem bermasalah','jaringan mati koneksi terputus total','wifi tidak tersambung modem mati','internet putus berulang saat hujan','lampu los merah sambungan rumah terputus'],
+'Layanan penagihan':['sudah bayar tetapi tagihan resmi belum berubah','minta salinan faktur tagihan bulanan','mohon rincian pembayaran tagihan bulan lalu','ingin cek status pembayaran resmi','minta bukti pembayaran dan faktur','kapan jatuh tempo tagihan bulanan']
+};
+const review='Tinjauan manual';
+const samples=['Seseorang mengaku petugas dan meminta OTP untuk verifikasi.','Lampu modem merah dan wifi putus sejak pagi.','Mohon salinan faktur pembayaran bulan lalu.','Tolong cek masalah saya.','Wifi putus dan penagih palsu mengaku teknisi meminta transfer.'];
+const tokenize=s=>s.toLocaleLowerCase('id').match(/[a-z0-9]+/g)||[];
+const documents=Object.values(examples).flat();const df=new Map();
+for(const line of documents)for(const w of new Set(tokenize(line)))df.set(w,(df.get(w)||0)+1);
+function vector(line){let v=new Map();for(const w of tokenize(line))if(df.has(w))v.set(w,(v.get(w)||0)+1);
+for(const [w,n] of v)v.set(w,n*(1+Math.log((documents.length+1)/(df.get(w)+1))));return normalize(v)}
+function normalize(v){let len=Math.hypot(...v.values())||1;for(const [w,n] of v)v.set(w,n/len);return v}
+const centers=Object.entries(examples).map(([label,lines])=>{let c=new Map();for(const line of lines)for(const [w,n] of vector(line))c.set(w,(c.get(w)||0)+n);return [label,normalize(c)]});
+function classify(line){let v=vector(line);let ranks=centers.map(([label,c])=>({label,score:[...v].reduce((s,[w,n])=>s+n*(c.get(w)||0),0)})).sort((a,b)=>b.score-a.score);
+let [a,b]=ranks;let uncertain=v.size<2||a.score<0.27||a.score-b.score<0.14||(a.score>0.28&&b.score>0.18);
+return {label:uncertain?review:a.label,reason:uncertain?'Bukti teks terbatas atau mengarah ke beberapa antrean.':'Kemiripan tertinggi dengan contoh antrean.',ranks}}
+
+
+const el=id=>document.getElementById(id);
+for(const s of samples)el('sample').add(new Option(s,s));
+for(const s of [...Object.keys(examples),review])el('decision').add(new Option(s,s));
+let pending=null;
+function reset(){pending=null;el('save').disabled=true;el('result').textContent='';el('why').textContent=''}
+el('sample').onchange=()=>{el('note').value=el('sample').value;reset()};
+el('sample').onchange();el('note').oninput=reset;
+el('analyze').onclick=()=>{const s=el('note').value.trim();reset();if(!s){el('result').textContent='Isi ringkasan aduan.';return}
+pending=classify(s);el('result').textContent=pending.label;el('decision').value=pending.label;
+el('why').textContent=pending.reason+' Skor kemiripan: '+pending.ranks.map(r=>r.label+' '+r.score.toFixed(2)).join(' · ');
+el('save').disabled=false};
+el('save').onclick=()=>{if(!pending)return;const item=document.createElement('li');item.textContent='Saran: '+pending.label+' → Pilihan petugas: '+el('decision').value;el('history').prepend(item);reset()};
+</script></html>
